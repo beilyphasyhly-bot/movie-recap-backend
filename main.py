@@ -1,11 +1,11 @@
 import os
 from fastapi import FastAPI, Form
-from google import genai
+from groq import Groq
 import edge_tts
 
 app = FastAPI()
 
-client = genai.Client(api_key=os.environ.get("GEMINI_API_KEY"))
+client = Groq(api_key=os.environ.get("GROQ_API_KEY"))
 
 @app.get("/")
 def home():
@@ -14,11 +14,11 @@ def home():
 @app.post("/generate-recap")
 async def generate_recap(movie_name: str = Form(...), language: str = Form("English")):
     prompt = f"Write an exciting, engaging 1-minute movie recap script for the movie '{movie_name}' in {language}. Write only the narration text without scene directions."
-    response = client.models.generate_content(
-        model="gemini-2.5-flash",
-        contents=prompt,
+    chat_completion = client.chat.completions.create(
+        messages=[{"role": "user", "content": prompt}],
+        model="llama-3.3-70b-versatile",
     )
-    script_text = response.text
+    script_text = chat_completion.choices[0].message.content
 
     voice = "en-US-ChristopherNeural"
     audio_file = "recap_voice.mp3"
